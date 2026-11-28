@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TerraPulse // Node-01</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<!-- Chart.js: local copy first (works offline), CDN only as a fallback -->
+<script src="/static/chart.umd.min.js"></script>
+<script>if(typeof Chart==='undefined'){document.write('<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"><\/script>')}</script>
+<style>
+:root{--bg:#F4F3EF;--panel:#fff;--line:#DCDAD3;--ink:#141517;--mute:#63666A;--c0:#15803D;--c1:#B45309;--c2:#C2410C;--c3:#B91C1C;--st:var(--c0)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 'IBM Plex Sans',sans-serif}
+.mono,.v,td,th,select,.pill,.badge,input[type=number]{font-family:'IBM Plex Mono',monospace;font-variant-numeric:tabular-nums}
+header{position:sticky;top:0;z-index:20;background:var(--bg);border-bottom:1px solid var(--line)}
+.bar{display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px;padding:10px 20px}
+.word{font:600 15px 'IBM Plex Mono',monospace;letter-spacing:.04em}
+.ctl{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-left:auto}
+button,select{font:500 13px 'IBM Plex Sans',sans-serif;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:6px 11px;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+select{font-size:12px;min-width:210px;cursor:default}
+button:hover{border-color:var(--ink)}
+button:focus-visible,select:focus-visible,input:focus-visible,.drop:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+button.pri{background:var(--ink);border-color:var(--ink);color:#fff}
+button:disabled{opacity:.45;cursor:not-allowed}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:4px;overflow:hidden;background:var(--panel)}
+.seg button{border:0;border-radius:0}
+.seg button.on{background:var(--ink);color:#fff}
+.pill{font-size:11px;font-weight:600;padding:3px 9px;border:1px solid var(--ink);border-radius:4px}
+.pill.sim{background:var(--ink);color:#fff}.pill.off{color:var(--mute);border-color:var(--line)}
+.strip{display:flex;flex-wrap:wrap;border-top:1px solid var(--line);border-left:4px solid var(--st);background:var(--panel)}
+.strip>div{padding:7px 20px;border-right:1px solid var(--line);min-width:150px}
+.strip .st{flex:1;border-right:0;color:var(--mute);align-self:center}
+.lab{font-size:12px;color:var(--mute)}
+.strip .v{font-size:16px;font-weight:600;display:block}
+nav{display:flex;padding:0 20px;gap:2px;background:var(--bg);border-top:1px solid var(--line);overflow-x:auto}
+nav button{border:0;border-bottom:2px solid transparent;border-radius:0;background:none;padding:10px 16px;font-weight:600;font-size:12px;letter-spacing:.06em;color:var(--mute);white-space:nowrap}
+nav button.on{color:var(--ink);border-bottom-color:var(--ink)}
+main{padding:16px 20px 40px;max-width:1400px;margin:0 auto}
+.tab{display:none}.tab.on{display:block}
+.grid{display:grid;grid-template-columns:minmax(340px,5fr) 7fr;gap:16px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:14px;margin-bottom:16px}
+.panel h2{margin:0 0 10px;font-size:13px;font-weight:600;display:flex;justify-content:space-between;align-items:baseline}
+.panel h2 span{font:400 12px 'IBM Plex Mono',monospace;color:var(--mute)}
+svg#sec{width:100%;height:auto;display:block}
+.qs{display:none;gap:8px;flex-wrap:wrap;margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
+body.sim .qs{display:flex}
+.tiles{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-bottom:16px}
+.tile{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:12px 14px}
+.tile .v{font-size:30px;font-weight:500;line-height:1.1;margin:4px 0 8px}
+.tile .v small{font-size:13px;color:var(--mute);margin-left:4px}
+.meter{position:relative;height:4px;background:#ECEAE4;border-radius:2px}
+.meter i{position:absolute;left:0;top:0;bottom:0;background:var(--st);border-radius:2px;transition:width .5s}
+.meter b{position:absolute;top:-3px;bottom:-3px;width:1px;background:var(--mute);opacity:.55}
+.chart{height:190px;position:relative}
+.rows{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(340px,1fr))}
+.sl{display:grid;grid-template-columns:110px 1fr 90px;gap:12px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line)}
+.sl:last-of-type{border-bottom:0}
+.sl output{font:500 14px 'IBM Plex Mono',monospace;text-align:right}
+input[type=range]{width:100%;accent-color:var(--ink)}
+.badge{display:inline-block;padding:3px 9px;border:1px solid var(--line);border-radius:4px;font-size:12px;background:var(--bg)}
+.badge.rec{border-color:var(--c3);color:var(--c3);font-weight:600}
+.big{font:500 34px 'IBM Plex Mono',monospace;margin:6px 0}
+.sum{display:flex;flex-wrap:wrap;gap:0;margin-bottom:16px;background:var(--panel);border:1px solid var(--line);border-radius:6px}
+.sum>div{padding:12px 18px;border-right:1px solid var(--line);flex:1;min-width:180px}
+.sum>div:last-child{border:0}
+.sum .v{font-size:20px;font-weight:500;display:block;word-break:break-word}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th{font-weight:500;color:var(--mute);padding:6px;text-align:center;font-size:12px}
+td{border:1px solid var(--line);text-align:center;padding:14px 6px;font-weight:500}
+th.r{text-align:right;padding-right:10px}
+.fi{display:grid;grid-template-columns:130px 1fr 56px;gap:10px;align-items:center;padding:5px 0;font-size:13px}
+.fi .t{height:10px;background:#ECEAE4;border-radius:2px}.fi .t i{display:block;height:100%;background:var(--ink);border-radius:2px}
+.fi span:last-child{font:12px 'IBM Plex Mono',monospace;text-align:right;color:var(--mute)}
+.drop{border:1px dashed var(--mute);border-radius:6px;padding:22px;text-align:center;color:var(--mute);cursor:pointer;margin-bottom:12px}
+.drop.hot{border-color:var(--ink);background:var(--bg);color:var(--ink)}
+.note{font-size:12px;color:var(--mute);margin-top:8px;min-height:18px}
+.note.err{color:var(--c3)}
+@media(max-width:900px){.grid{grid-template-columns:1fr}.ctl{margin-left:0}.sl{grid-template-columns:80px 1fr 70px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+#soil,#probe{transition:fill .8s,transform .8s}
+#probe{transform-origin:200px 156px}
+#ring circle{transform-origin:200px 220px;opacity:0}
+#ring.on circle{animation:rg 1.4s ease-out infinite}
+#ring.on circle+circle{animation-delay:.7s}
+@keyframes rg{from{transform:scale(1);opacity:.8}to{transform:scale(5);opacity:0}}
+</style>
+</head>
+<body>
+<header>
+  <div class="bar">
+    <div class="word">TERRAPULSE // NODE-01</div>
+    <div class="ctl">
+      <div class="seg" role="group" aria-label="Source"><button id="bHw">Hardware</button><button id="bSim" class="on">Simulation</button></div>
+      <select id="port" aria-label="USB port"></select>
+      <button id="bRef" title="Refresh ports"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M13.5 8A5.5 5.5 0 1 1 11.9 4.1M13.5 2v3h-3"/></svg>Refresh</button>
+      <button id="bConn" class="pri">Start simulation</button>
+      <span id="pill" class="pill off">OFFLINE</span>
+    </div>
+  </div>
+  <div class="strip">
+    <div><span class="lab">Current state</span><span class="v" id="sState" style="color:var(--st)">No data</span></div>
+    <div><span class="lab">ML class</span><span class="v" id="sMl">--</span></div>
+    <div><span class="lab">ML confidence</span><span class="v" id="sConf">--</span></div>
+    <div class="st mono" id="sTxt">Waiting for /api/live</div>
+  </div>
+  <nav id="nav"><button class="on" data-t="t1">LIVE TELEMETRY</button><button data-t="t2">TRIAL LOGGER &amp; SIMULATOR</button><button data-t="t3">ML MODEL &amp; VALIDATION</button></nav>
+</header>
+
+<main>
+<section class="tab on" id="t1">
+  <div class="grid">
+    <div>
+      <div class="panel">
+        <h2>Slope cross-section, section A-A <span id="tStamp">--:--:--</span></h2>
+        <svg id="sec" viewBox="0 0 400 290" role="img" aria-label="Slope cross-section with sensor probe">
+          <defs><pattern id="hat" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="8" stroke="#141517" stroke-opacity=".14"/></pattern></defs>
+          <path id="soil" d="M20 100H120L320 240H380V270H20Z" fill="#D9C7A0"/>
+          <path d="M20 100H120L320 240H380V270H20Z" fill="url(#hat)"/>
+          <path d="M20 100H120L320 240H380" fill="none" stroke="#141517" stroke-width="1.5"/>
+          <line x1="20" y1="240" x2="380" y2="240" stroke="#141517" stroke-opacity=".55" stroke-dasharray="5 3"/>
+          <text x="26" y="234" font-size="9" fill="#141517" font-family="IBM Plex Mono">GROUND REFERENCE</text>
+          <path d="M280 240A40 40 0 0 1 287.2 217.1" fill="none" stroke="#141517"/>
+          <text x="244" y="230" font-size="11" fill="#141517" font-family="IBM Plex Mono">35°</text>
+          <line x1="200" y1="112" x2="200" y2="236" stroke="#63666A" stroke-dasharray="3 3"/>
+          <g id="ring"><circle cx="200" cy="220" r="6" fill="none" stroke="#141517" stroke-width="1.2"/><circle cx="200" cy="220" r="6" fill="none" stroke="#141517" stroke-width="1.2"/></g>
+          <g id="probe"><rect x="197" y="146" width="6" height="74" fill="#141517"/><rect x="193" y="134" width="14" height="12" fill="#fff" stroke="#141517" stroke-width="1.2"/><path d="M197 220L200 228L203 220Z" fill="#141517"/></g>
+          <text x="20" y="30" font-size="12" fill="#141517" font-family="IBM Plex Mono" id="tM">MOISTURE --</text>
+          <text x="20" y="48" font-size="12" fill="#141517" font-family="IBM Plex Mono" id="tT">TILT --</text>
+          <text x="20" y="66" font-size="10" fill="#63666A" font-family="IBM Plex Mono">PROBE EMBEDMENT 80 mm / SLOPE 35°</text>
+        </svg>
+        <div class="qs"><button data-p="Safe">Safe</button><button data-p="Watch">Watch</button><button data-p="Warning">Warning</button><button data-p="Alert">Alert</button><button class="play pri">Play 20s sequence</button></div>
+      </div>
+    </div>
+    <div>
+      <div class="tiles" id="tiles"></div>
+      <div class="rows">
+        <div class="panel"><h2>Moisture and tilt <span>last 30 samples</span></h2><div class="chart"><canvas id="c1"></canvas></div></div>
+        <div class="panel"><h2>Tilt rate and vibration <span>last 30 samples</span></h2><div class="chart"><canvas id="c2"></canvas></div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="tab" id="t2">
+  <div class="rows">
+    <div class="panel">
+      <h2>Simulator inputs <span>POST /api/simulate</span></h2>
+      <div id="sliders"></div>
+      <div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap"><button class="play pri">Play 20s sequence</button><button data-p="Safe">Safe</button><button data-p="Watch">Watch</button><button data-p="Warning">Warning</button><button data-p="Alert">Alert</button></div>
+      <div class="note" id="simNote">Simulation inputs apply only while the source is set to Simulation.</div>
+    </div>
+    <div class="panel">
+      <h2>Lab trial recorder <span id="recState">idle</span></h2>
+      <div class="lab">Elapsed</div><div class="big" id="recT">00:00</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px">
+        <select id="cond" aria-label="Trial condition" style="min-width:150px"><option value="dry_baseline">dry_baseline</option><option value="wetting">wetting</option><option value="tilt_test">tilt_test</option><option value="vibration_test">vibration_test</option><option value="demo">demo</option></select>
+        <button class="pri" id="bRec">Start recording trial</button><button id="bStop" disabled>Stop &amp; save CSV</button><span class="badge" id="recBadge">NOT RECORDING</span>
+      </div>
+      <div class="lab">Saved file</div><div class="mono" id="recFile">none</div>
+      <div class="note" id="recNote"></div>
+    </div>
+  </div>
+</section>
+
+<section class="tab" id="t3">
+  <div class="sum">
+    <div><span class="lab">Accuracy</span><span class="v" id="mAcc">--</span></div>
+    <div><span class="lab">Dataset</span><span class="v" id="mDs" style="font-size:14px">--</span></div>
+  </div>
+  <div class="rows">
+    <div class="panel"><h2>Confusion matrix <span>rows actual, columns predicted</span></h2><div style="overflow-x:auto"><table id="cm"></table></div></div>
+    <div class="panel"><h2>Feature importance <span>Random Forest</span></h2><div id="fi"></div></div>
+    <div class="panel">
+      <h2>Retrain model <span>POST /api/retrain</span></h2>
+      <div class="drop" id="drop" tabindex="0" role="button">Drop a labelled CSV here, or click to choose<div class="mono" id="fname" style="margin-top:6px;color:var(--ink)"></div></div>
+      <input type="file" id="file" accept=".csv" hidden>
+      <button class="pri" id="bTrain" disabled>Retrain Random Forest</button>
+      <div class="note" id="trNote"></div>
+    </div>
+  </div>
+</section>
+</main>
+
+<script>
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const NAMES=['Normal','Watch','Warning','Alert'];
+/* fetch helper: shows the backend's real error message (detail) instead of just "400 /api/..." */
+const api=async(p,o)=>{const r=await fetch(p,o);
+  if(!r.ok){let m='';try{m=(await r.json()).detail}catch(e){}throw new Error(typeof m==='string'&&m?m:r.status+' '+p)}
+  return r.json()};
+const post=(p,b)=>api(p,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)});
+const lvl=x=>{if(x==null)return 0;if(!isNaN(Number(x)))return Math.max(0,Math.min(3,Number(x)|0));const i=NAMES.findIndex(n=>String(x).toLowerCase().includes(n.toLowerCase()));return i<0?0:i};
+const fx=(v,d)=>v==null||isNaN(v)?'--':Number(v).toFixed(d);
+/* tick marks = the SAME thresholds used in server.py / train_model.py (_label) */
+const MET=[
+  {k:'moisture_pct',n:'Moisture',u:'%',max:100,th:[45,60,65],d:1},
+  {k:'tilt_deg',n:'Tilt angle',u:'°',max:45,th:[6,15],d:2},
+  {k:'tilt_rate',n:'Tilt rate',u:'°/min',max:10,th:[.8,1.5,4],d:2},
+  {k:'vibration_g',n:'Vibration',u:'g',max:2,th:[.15,.5],d:3}];
+$('#tiles').innerHTML=MET.map(m=>`<div class="tile"><div class="lab">${m.n}</div><div class="v"><span id="v_${m.k}">--</span><small>${m.u}</small></div><div class="meter"><i id="m_${m.k}" style="width:0"></i>${m.th.map(t=>`<b style="left:${t/m.max*100}%"></b>`).join('')}</div></div>`).join('');
+
+/* status-line messages that should stay visible for a few seconds (e.g. connect errors) */
+let flashMsg='',flashUntil=0;
+const flash=(m,s=8)=>{flashMsg=m;flashUntil=Date.now()+s*1000;$('#sTxt').textContent=m};
+
+/* tabs */
+$$('#nav button').forEach(b=>b.onclick=()=>{$$('#nav button').forEach(x=>x.classList.toggle('on',x===b));$$('.tab').forEach(t=>t.classList.toggle('on',t.id===b.dataset.t));if(b.dataset.t==='t3')loadM();if(b.dataset.t==='t1'){ch1&&ch1.resize();ch2&&ch2.resize()}});
+
+/* connection */
+let simSel=true;
+const setSrc=s=>{simSel=s;$('#bSim').classList.toggle('on',s);$('#bHw').classList.toggle('on',!s);$('#port').disabled=s;$('#bConn').textContent=s?'Start simulation':'Connect hardware'};
+$('#bHw').onclick=()=>setSrc(false);$('#bSim').onclick=()=>setSrc(true);
+setSrc(true);
+async function ports(){const cur=$('#port').value;
+  try{const d=await api('/api/ports');
+    $('#port').innerHTML=d.ports.length?d.ports.map(p=>`<option>${p}</option>`).join(''):'<option value="">(no ports found)</option>';
+    if(d.ports.includes(cur))$('#port').value=cur;
+  }catch(e){$('#port').innerHTML='<option value="">(backend unreachable)</option>'}}
+$('#bRef').onclick=ports;
+$('#bConn').onclick=async()=>{const p=simSel?'SIMULATION':$('#port').value;
+  if(!p){flash('Select a USB port first (press Refresh)');return}
+  if(!simSel)flash('Connecting to '+p+' ...',4);
+  try{await post('/api/connect',{port:p});flashUntil=0;poll()}catch(e){flash('Connect failed: '+e.message,12);poll()}};
+
+/* charts (page keeps working even if Chart.js could not be loaded) */
+const HAS_CH=typeof Chart!=='undefined';
+const mono={family:'IBM Plex Mono',size:10},INK='#141517',MUT='#63666A',GR='#E8E6E0';
+const labels=[];
+function mk(id,sets,ymax,y1max){
+  if(!HAS_CH)return null;
+  return new Chart($(id),{type:'line',data:{labels,datasets:sets.map(s=>({data:[],borderWidth:1.5,pointRadius:0,tension:0,borderColor:s.c,borderDash:s.dash||[],label:s.l,yAxisID:s.y||'y'}))},options:{animation:false,layout:{padding:{left:8,right:4}},responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},plugins:{legend:{labels:{boxWidth:16,boxHeight:1,font:mono,color:INK}},tooltip:{titleFont:mono,bodyFont:mono}},scales:{x:{ticks:{font:mono,color:MUT,maxTicksLimit:5,maxRotation:0},grid:{color:GR}},y:{ticks:{font:mono,color:MUT},grid:{color:GR},beginAtZero:true,suggestedMax:ymax},y1:{display:sets.some(s=>s.y),position:'right',ticks:{font:mono,color:MUT},grid:{display:false},beginAtZero:true,suggestedMax:y1max}}}})}
+/* fixed axis ranges so tiny values (e.g. 0.02 g) no longer look "maxed out" */
+const ch1=mk('#c1',[{l:'Moisture %',c:INK},{l:'Tilt °',c:MUT,dash:[4,3],y:'y1'}],100,45);
+const ch2=mk('#c2',[{l:'Tilt rate °/min',c:INK},{l:'Vibration g',c:MUT,dash:[4,3],y:'y1'}],10,1);
+if(!HAS_CH)$$('.chart').forEach(c=>c.innerHTML='<div class="note err">Chart library not loaded. Save chart.umd.min.js into the static folder (see README steps).</div>');
+const CK=[[ch1,['moisture_pct','tilt_deg']],[ch2,['tilt_rate','vibration_g']]];
+
+/* live render */
+const COL=['--c0','--c1','--c2','--c3'];
+let recT0=0,synced=false,slSynced=false,lastInput=0;
+function lerp(a,b,f){const h=x=>[1,3,5].map(i=>parseInt(x.slice(i,i+2),16));const A=h(a),B=h(b);return'#'+A.map((v,i)=>Math.round(v+(B[i]-v)*f).toString(16).padStart(2,'0')).join('')}
+function render(d){
+  const L=lvl(d.final_level),ml=lvl(d.ml_level),sim=String(d.mode).toLowerCase().includes('sim'),stale=!!d.stale;
+  /* after a page reload, make the Hardware/Simulation toggle match the backend's real mode */
+  if(!synced){setSrc(sim);synced=true}
+  /* keep the sliders on the backend's real values (the tilt angle now creeps up while the rate is high),
+     but never fight the user while they are dragging or while the 20 s sequence is playing */
+  if(sim&&(!slSynced||(!seq&&Date.now()-lastInput>1500))){setSl([d.moisture_pct,d.tilt_deg,d.tilt_rate,d.vibration_g]);slSynced=true}
+  document.documentElement.style.setProperty('--st',`var(${COL[L]})`);
+  $('#sState').textContent=NAMES[L];$('#sMl').textContent=NAMES[ml];
+  $('#sConf').textContent=d.ml_confidence==null?'--':Number(d.ml_confidence).toFixed(1)+'%';
+  let txt=`Rule ${NAMES[lvl(d.rule_level)]} · ML ${NAMES[ml]} → Final ${NAMES[L]}`;
+  if(stale)txt='No data from the ESP32 for 3 s: check the USB cable and firmware';
+  if(Date.now()<flashUntil)txt=flashMsg;
+  $('#sTxt').textContent=txt;
+  const p=$('#pill');p.textContent=stale?'NO DATA':sim?'SIM':'LIVE';p.className='pill '+(stale?'off':sim?'sim':'');document.body.classList.toggle('sim',sim);
+  /* the simulator only works in Simulation mode: disable it while real hardware is connected */
+  $$('[data-p],.play,#sliders input').forEach(el=>el.disabled=!sim);
+  $('#simNote').textContent=sim?'Simulation inputs apply only while the source is set to Simulation.':'Simulator disabled while LIVE hardware is connected.';
+  if(!sim)stopSeq();
+  MET.forEach(m=>{const v=d[m.k];$('#v_'+m.k).textContent=fx(v,m.d);$('#m_'+m.k).style.width=Math.min(100,Math.max(0,v/m.max*100))+'%'});
+  const t=new Date().toLocaleTimeString([], {hour12:false});$('#tStamp').textContent=t;
+  labels.push(t);if(labels.length>30)labels.shift();
+  CK.forEach(([c,keys])=>{if(!c)return;c.data.datasets.forEach((s,i)=>{s.data.push(d[keys[i]]);if(s.data.length>30)s.data.shift()});c.update()});
+  $('#soil').setAttribute('fill',lerp('#D9C7A0','#3E5468',Math.min(1,d.moisture_pct/100)));
+  $('#probe').style.transform=`rotate(${d.tilt_deg||0}deg)`;
+  $('#ring').classList.toggle('on',d.vibration_g>.15);
+  $('#tM').textContent='MOISTURE '+fx(d.moisture_pct,1)+' %';$('#tT').textContent='TILT '+fx(d.tilt_deg,1)+' deg';
+  rec(d.is_recording);
+}
+let offline=0;
+async function poll(){try{render(await api('/api/live'));offline=0}catch(e){if(++offline>2){const p=$('#pill');p.textContent='OFFLINE';p.className='pill off';$('#sTxt').textContent='Backend not reachable at /api/live'}}}
+setInterval(poll,1000);
+
+/* simulator (presets now sit inside the tier boundaries used by server.py / train_model.py) */
+const P={Safe:[25,2,.2,.02],Watch:[50,8,1.0,.08],Warning:[62,14,2.5,.2],Alert:[85,32,8,1.2]};
+const SL=[['Moisture','%',0,100,1,0],['Tilt','°',0,45,.5,1],['Tilt rate','°/min',0,10,.1,1],['Vibration','g',0,2,.01,2]];
+$('#sliders').innerHTML=SL.map((s,i)=>`<div class="sl"><label for="s${i}">${s[0]}</label><input type="range" id="s${i}" min="${s[2]}" max="${s[3]}" step="${s[4]}" value="${s[2]}"><output id="o${i}">${s[2]} ${s[1]}</output></div>`).join('');
+const vals=()=>SL.map((_,i)=>+$('#s'+i).value);
+const setSl=a=>a.forEach((v,i)=>{$('#s'+i).value=v;$('#o'+i).textContent=(+v).toFixed(SL[i][5])+' '+SL[i][1]});
+const send=a=>post('/api/simulate',{moisture_pct:a[0],tilt_deg:a[1],tilt_rate:a[2],vibration_g:a[3]}).catch(()=>{});
+let tmr=0;
+SL.forEach((_,i)=>$('#s'+i).addEventListener('input',()=>{lastInput=Date.now();stopSeq();setSl(vals());clearTimeout(tmr);tmr=setTimeout(()=>send(vals()),120)}));
+setSl(P.Safe);
+let seq=null;
+function stopSeq(){if(seq){clearInterval(seq);seq=null}$$('.play').forEach(b=>b.textContent='Play 20s sequence')}
+function play(){if(seq){stopSeq();return}let t=0;const K=Object.values(P);$$('.play').forEach(b=>b.textContent='Stop sequence');
+  const step=()=>{const x=t/20*3,i=Math.min(2,x|0),f=x-i,a=K[i].map((v,j)=>v+(K[i+1][j]-v)*f);send(a);setSl(a);if(++t>20)stopSeq()};step();seq=setInterval(step,1000)}
+$$('.play').forEach(b=>b.onclick=play);
+$$('[data-p]').forEach(b=>b.onclick=()=>{lastInput=Date.now();stopSeq();setSl(P[b.dataset.p]);send(P[b.dataset.p])});
+
+/* recorder */
+let recOn=false;
+function rec(on){if(on&&!recOn)recT0=recT0||Date.now();recOn=!!on;if(!on)recT0=0;
+  $('#recBadge').textContent=on?'RECORDING':'NOT RECORDING';$('#recBadge').className='badge'+(on?' rec':'');$('#recState').textContent=on?'recording':'idle';
+  $('#bRec').disabled=!!on;$('#bStop').disabled=!on;$('#cond').disabled=!!on;
+  const s=on?Math.floor((Date.now()-recT0)/1000):0;$('#recT').textContent=String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')}
+$('#bRec').onclick=async()=>{try{const r=await post('/api/record/start',{condition:$('#cond').value});recT0=Date.now();$('#recFile').textContent=r.filename;$('#recNote').className='note';$('#recNote').textContent='';rec(true)}catch(e){$('#recNote').textContent='Could not start recording: '+e.message;$('#recNote').className='note err'}};
+$('#bStop').onclick=async()=>{try{const r=await post('/api/record/stop',{});$('#recFile').textContent=r.filename;$('#recNote').className='note';$('#recNote').textContent=r.rows_saved+' rows saved';rec(false)}catch(e){$('#recNote').textContent='Could not stop recording: '+e.message;$('#recNote').className='note err'}};
+
+/* model (the training date/time is deliberately not shown) */
+function showM(m){
+  const a=m.accuracy,syn=/synthetic/i.test(String(m.dataset_info));
+  $('#mAcc').textContent=a==null?'--':(a*100).toFixed(1)+' %'+(syn?' (synthetic test set)':'');
+  const di=m.dataset_info;$('#mDs').textContent=di==null?'--':typeof di==='object'?Object.entries(di).map(([k,v])=>k+': '+v).join(', '):di;
+  const cl=m.classes&&m.classes.length?m.classes:NAMES,cm=m.confusion_matrix||[];
+  $('#cm').innerHTML='<tr><th></th>'+cl.map(c=>`<th>${c}</th>`).join('')+'</tr>'+cm.map((r,i)=>{const s=r.reduce((p,q)=>p+q,0)||1;return`<tr><th class="r">${cl[i]??i}</th>`+r.map(v=>{const f=v/s;return`<td style="background:rgba(20,21,23,${(.04+.86*f).toFixed(2)});color:${f>.45?'#fff':INK}">${v}</td>`}).join('')+'</tr>'}).join('');
+  let f=m.feature_importance||{};f=Array.isArray(f)?f.map(x=>Array.isArray(x)?x:[x.feature||x.name,x.importance??x.value]):Object.entries(f);
+  f.sort((p,q)=>q[1]-p[1]);const mx=Math.max(...f.map(x=>x[1]),1e-9);
+  $('#fi').innerHTML=f.map(([k,v])=>`<div class="fi"><span>${k}</span><div class="t"><i style="width:${v/mx*100}%"></i></div><span>${(v*100).toFixed(1)}%</span></div>`).join('');
+}
+async function loadM(){try{showM(await api('/api/metrics'))}catch(e){$('#trNote').textContent='Metrics unavailable: '+e.message;$('#trNote').className='note err'}}
+let csv=null;
+const pick=f=>{if(!f)return;csv=f;$('#fname').textContent=f.name;$('#bTrain').disabled=false};
+const dz=$('#drop');
+dz.onclick=()=>$('#file').click();dz.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();$('#file').click()}};
+$('#file').onchange=e=>pick(e.target.files[0]);
+['dragover','dragenter'].forEach(n=>dz.addEventListener(n,e=>{e.preventDefault();dz.classList.add('hot')}));
+['dragleave','drop'].forEach(n=>dz.addEventListener(n,e=>{e.preventDefault();dz.classList.remove('hot')}));
+dz.addEventListener('drop',e=>pick(e.dataTransfer.files[0]));
+$('#bTrain').onclick=async()=>{const n=$('#trNote');n.className='note';n.textContent='Training Random Forest...';$('#bTrain').disabled=true;
+  try{const fd=new FormData();fd.append('file',csv);showM(await api('/api/retrain',{method:'POST',body:fd}));n.textContent='Model retrained from '+csv.name}catch(e){n.className='note err';n.textContent='Retrain failed: '+e.message+'. Check that the CSV has the expected columns.'}
+  $('#bTrain').disabled=false};
+
+ports();poll();
+</script>
+</body>
+</html>

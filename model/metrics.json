@@ -1,0 +1,43 @@
+{
+  "accuracy": 0.9583,
+  "classes": [
+    "Normal",
+    "Watch",
+    "Warning",
+    "Alert"
+  ],
+  "confusion_matrix": [
+    [
+      91,
+      0,
+      0,
+      0
+    ],
+    [
+      4,
+      99,
+      2,
+      0
+    ],
+    [
+      0,
+      3,
+      23,
+      1
+    ],
+    [
+      0,
+      0,
+      0,
+      17
+    ]
+  ],
+  "feature_importance": {
+    "moisture_pct": 0.2825,
+    "tilt_deg": 0.1384,
+    "tilt_rate": 0.4877,
+    "vibration_g": 0.0915
+  },
+  "dataset_info": "1200 rows total: 1200 rows baseline_synthetic.csv (synthetic). Synthetic rows are physics-based simulated data, not field measurements.",
+  "trained_at": "2026-11-22T18:53:31.965956+00:00"
+}
